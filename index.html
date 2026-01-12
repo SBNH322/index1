@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LINE-BOX Chat Simulator</title>
+    <meta charset="utf-8">
+    <!-- Tambahkan Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <style type="text/css">
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 16px;
+            background: linear-gradient(135deg, #2196F3 0%, #0D47A1 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        /* Login Styles */
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 15px;
+            margin: auto;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .header {
+            text-align: center;
+            color: #0D47A1;
+            margin-bottom: 20px;
+        }
+        
+        .header h2 {
+            margin: 0;
+            font-size: 32px;
+            letter-spacing: 1px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        input[type=text], input[type=password], select {
+            width: 100%;
+            padding: 15px 20px;
+            margin: 10px 0;
+            display: inline-block;
+            border: 2px solid #ddd;
+            box-sizing: border-box;
+            border-radius: 50px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        input[type=text]:focus, input[type=password]:focus, select:focus {
+            border-color: #2196F3;
+            outline: none;
+        }
+        
+        button {
+            color: white;
+            border: none;
+            padding: 16px 12px;
+            width: 100%;
+            margin-top: 20px;
+            background: linear-gradient(to right, #1565C0, #2196F3);
+            cursor: pointer;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+        }
+        
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(33, 150, 243, 0.5);
+        }
+        
+        .adalahpokoknya {
+            float: right;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        
+        hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #2196F3, transparent);
+            margin: 25px 0;
+        }
+        
+        /* Chat Styles (awalnya tersembunyi) */
+        .chat-container {
+            display: none;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            width: 95%;
+            max-width: 900px;
+            height: 85vh;
+            margin: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            background: linear-gradient(to right, #0D47A1, #1565C0);
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chat-header h2 {
+            margin: 0;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .current-user {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 50px;
+            font-weight: bold;
+        }
+        
+        .chat-body {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.sent {
+            align-self: flex-end;
+            background: linear-gradient(to right, #2196F3, #0D47A1);
+            color: white;
+            border-top-right-radius: 5px;
+        }
+        
+        .message.received {
+            align-self: flex-start;
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-top-left-radius: 5px;
+        }
+        
+        .message-sender {
+            font-weight: bold;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        
+        .message.sent .message-sender {
+            color: rgba(255, 255, 255, 0.9);
+            text-align: right;
+        }
+        
+        .message.received .message-sender {
+            color: #666;
+        }
+        
+        .message-text {
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+        
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            text-align: right;
+            margin-top: 5px;
+        }
+        
+        .chat-footer {
+            padding: 15px 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 50px;
+            font-size: 16px;
+            margin-right: 10px;
+            transition: border 0.3s;
+        }
+        
+        .message-input:focus {
+            border-color: #2196F3;
+            outline: none;
+        }
+        
+        .send-btn {
+            width: 120px;
+            margin: 0;
+            border-radius: 50px;
+            background: linear-gradient(to right, #1565C0, #2196F3);
+        }
+        
+        .user-list {
+            position: absolute;
+            right: 20px;
+            top: 80px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            padding: 15px;
+            width: 200px;
+            display: none;
+        }
+        
+        .user-list h4 {
+            margin-top: 0;
+            color: #0D47A1;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .user-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .user-status.online {
+            background: #4CAF50;
+        }
+        
+        .user-status.offline {
+            background: #ccc;
+        }
+        
+        .chat-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            background: #f0f0f0;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .control-btn:hover {
+            background: #e0e0e0;
+            transform: scale(1.05);
+        }
+        
+        .logout-btn {
+            background: #ff5252;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .logout-btn:hover {
+            background: #ff0000;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .emoji-btn {
+            background: #FFC107;
+            color: white;
+            font-size: 20px;
+        }
+        
+        .info-text {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            margin-top: 20px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        .system-message {
+            align-self: center;
+            background: #e3f2fd;
+            color: #1565C0;
+            border-radius: 10px;
+            padding: 8px 15px;
+            margin: 10px 0;
+            font-size: 14px;
+            max-width: 80%;
+            text-align: center;
+        }
+        
+        .firebase-indicator {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            background: #FFA000;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 999;
+        }
+        
+        @media (max-width: 768px) {
+            .container, .chat-container {
+                width: 100%;
+                padding: 20px;
+            }
+            
+            .chat-container {
+                height: 90vh;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Firebase Status Indicator -->
+    <div class="firebase-indicator" id="firebaseStatus">
+        🔄 Menghubungkan...
+    </div>
+    
+    <!-- Login Form -->
+    <div class="container" id="loginContainer">
+        <span class="header"><h2>LINE-BOX 🔥</h2></span>
+        <div class="subtitle">Chat Real-Time Multi-Device dengan Firebase</div>
+        <hr>
+        
+        <span><b>Pilih User :</b></span>
+        <select id="usernameSelect">
+            <option value="">-- Pilih User --</option>
+            <option value="syahlan">Syahlan</option>
+            <option value="sifani">Sifani</option>
+            <option value="ismi">Ismi</option>
+            <option value="sulis">Sulis</option>
+            <option value="other">User Lain...</option>
+        </select>
+        
+        <div id="customUserContainer" style="display: none;">
+            <span><b>Nama User Baru:</b></span>
+            <input type="text" id="customUsername" placeholder="Masukkan nama user baru">
+        </div>
+        
+        <span><b>Password :</b></span>
+        <input type="password" id="password" placeholder="Password (opsional)" value="linebox123">
+        
+        <button id="loginBtn">🔥 MASUK KE CHAT REAL-TIME</button>
+        
+        <hr>
+        <span class="adalahpokoknya">Lupa <i>password</i>, klik <a href="#" onclick="alert('Password default: linebox123\nAtau kosongkan saja')">disini</a></span>
+        <br><br>
+        <div style="font-size: 12px; color: #666; text-align: center;">
+            <strong>🔥 FEATURE BARU:</strong> Chat Real-Time antar Device!
+        </div>
+    </div>
+    
+    <!-- Chat Interface -->
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-header">
+            <h2>LINE-BOX 🔥 Real-Time</h2>
+            <div>
+                <span class="current-user" id="currentUserDisplay">Anda masuk sebagai: ...</span>
+                <button class="logout-btn" id="logoutBtn">Keluar</button>
+            </div>
+        </div>
+        
+        <div class="chat-body" id="chatBody">
+            <!-- Pesan akan dimuat di sini -->
+            <div class="info-text" id="initialInfo">
+                💬 Selamat datang di LINE-BOX Real-Time!<br>
+                Chat ini menggunakan Firebase untuk sinkronisasi real-time.<br>
+                Bisa chat dengan teman di device berbeda!
+            </div>
+        </div>
+        
+        <div class="chat-footer">
+            <input type="text" class="message-input" id="messageInput" placeholder="Ketik pesan Anda...">
+            <div class="chat-controls">
+                <button class="control-btn emoji-btn" id="emojiBtn" title="Emoji">😀</button>
+                <button class="control-btn" id="userListBtn" title="Daftar User">👥</button>
+                <button class="control-btn" id="clearChatBtn" title="Hapus Chat">🗑️</button>
+            </div>
+            <button class="send-btn" id="sendBtn">Kirim</button>
+        </div>
+        
+        <div class="user-list" id="userList">
+            <h4>👥 User Online (Real-Time)</h4>
+            <div id="userListContent">
+                <!-- Daftar user akan diisi oleh JavaScript -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+    
+    <script>
+        // ==================== FIREBASE CONFIGURATION ====================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDkoqo7RAlIX0bXugLS7E1XeCrS_SOc_N8",
+            authDomain: "imk-kelompok-6.firebaseapp.com",
+            databaseURL: "https://imk-kelompok-6-default-rtdb.firebaseio.com",
+            projectId: "imk-kelompok-6",
+            storageBucket: "imk-kelompok-6.appspot.com",
+            messagingSenderId: "1009761539878",
+            appId: "1:1009761539878:web:3d35ea549783697f1e3062"
+        };
+        
+        // ==================== INISIALISASI ====================
+        let firebaseApp;
+        let auth;
+        let database;
+        let currentUser = null;
+        let isUsingFirebase = false;
+        let messageListeners = [];
+        let userListeners = [];
+        
+        try {
+            firebaseApp = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            database = firebase.database();
+            console.log("✅ Firebase initialized successfully");
+            document.getElementById('firebaseStatus').textContent = "✅ Firebase Connected";
+            document.getElementById('firebaseStatus').style.background = "#4CAF50";
+            isUsingFirebase = true;
+        } catch (error) {
+            console.error("Firebase init error:", error);
+            document.getElementById('firebaseStatus').textContent = "⚠️ Local Mode Only";
+            document.getElementById('firebaseStatus').style.background = "#FF9800";
+        }
+        
+        // ==================== VARIABEL GLOBAL ====================
+        const defaultUsers = ['syahlan', 'sifani', 'ismi', 'sulis'];
+        let allUsers = new Set(defaultUsers);
+        let activeUsers = new Set();
+        
+        // DOM Elements
+        const loginContainer = document.getElementById('loginContainer');
+        const chatContainer = document.getElementById('chatContainer');
+        const usernameSelect = document.getElementById('usernameSelect');
+        const customUserContainer = document.getElementById('customUserContainer');
+        const customUsername = document.getElementById('customUsername');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.getElementById('loginBtn');
+        const currentUserDisplay = document.getElementById('currentUserDisplay');
+        const chatBody = document.getElementById('chatBody');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const userList = document.getElementById('userList');
+        const userListBtn = document.getElementById('userListBtn');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+        const emojiBtn = document.getElementById('emojiBtn');
+        const notification = document.getElementById('notification');
+        const initialInfo = document.getElementById('initialInfo');
+        const userListContent = document.getElementById('userListContent');
+        const firebaseStatus = document.getElementById('firebaseStatus');
+        
+        // Emoji list
+        const emojis = ['😀', '😂', '😍', '😎', '😊', '🤔', '👍', '👏', '🎉', '❤️', '🔥', '💯'];
+        
+        // ==================== FUNGSI BANTU ====================
+        function showNotification(text, type = 'info') {
+            notification.textContent = text;
+            notification.style.background = type === 'success' ? '#4CAF50' : 
+                                           type === 'error' ? '#f44336' : '#2196F3';
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        function formatTime(timestamp) {
+            if (!timestamp) return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        
+        function formatDate(timestamp) {
+            if (!timestamp) return new Date().toLocaleDateString();
+            const date = new Date(timestamp);
+            const today = new Date();
+            
+            if (date.toDateString() === today.toDateString()) {
+                return 'Hari ini';
+            }
+            
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            
+            if (date.toDateString() === yesterday.toDateString()) {
+                return 'Kemarin';
+            }
+            
+            return date.toLocaleDateString();
+        }
+        
+        // ==================== FUNGSI LOCALSTORAGE (FALLBACK) ====================
+        function initializeLocalChat() {
+            if (!localStorage.getItem('lineboxChat')) {
+                const initialMessages = [
+                    {
+                        sender: 'Sistem',
+                        text: 'Selamat datang di LINE-BOX! Pilih user dan mulai percakapan.',
+                        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                        date: new Date().toLocaleDateString(),
+                        timestamp: Date.now(),
+                        type: 'system'
+                    }
+                ];
+                localStorage.setItem('lineboxChat', JSON.stringify(initialMessages));
+            }
+            updateUserListFromHistory();
+        }
+        
+        function updateUserListFromHistory() {
+            const messages = JSON.parse(localStorage.getItem('lineboxChat')) || [];
+            const usersFromHistory = new Set();
+            
+            messages.forEach(message => {
+                if (message.sender && message.sender !== 'Sistem') {
+                    usersFromHistory.add(message.sender);
+                }
+            });
+            
+            usersFromHistory.forEach(user => allUsers.add(user));
+            updateUserListDisplay();
+        }
+        
+        function updateUserListDisplay() {
+            userListContent.innerHTML = '';
+            
+            allUsers.forEach(user => {
+                const userDiv = document.createElement('div');
+                userDiv.className = 'user-item';
+                
+                const isActive = activeUsers.has(user);
+                const isCurrent = user === currentUser;
+                
+                userDiv.innerHTML = `
+                    <span>${user} ${isCurrent ? '(Anda)' : ''}</span>
+                    <span class="user-status ${isActive ? 'online' : 'offline'}"></span>
+                `;
+                
+                userListContent.appendChild(userDiv);
+            });
+            
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'info-text';
+            infoDiv.style.fontSize = '12px';
+            infoDiv.style.marginTop = '10px';
+            infoDiv.textContent = `Total user: ${allUsers.size} | Mode: ${isUsingFirebase ? 'Firebase' : 'Local'}`;
+            userListContent.appendChild(infoDiv);
+        }
+        
+        function addMessageToUI(sender, text, timestamp, isCurrentUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            messageDiv.classList.add(isCurrentUser ? 'sent' : 'received');
+            
+            messageDiv.innerHTML = `
+                <div class="message-sender">${sender}</div>
+                <div class="message-text">${text}</div>
+                <div class="message-time">${formatDate(timestamp)} ${formatTime(timestamp)}</div>
+            `;
+            
+            chatBody.appendChild(messageDiv);
+            initialInfo.style.display = 'none';
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+        
+        function addSystemMessage(text) {
+            const systemDiv = document.createElement('div');
+            systemDiv.className = 'system-message';
+            systemDiv.textContent = text;
+            chatBody.appendChild(systemDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+        
+        // ==================== FUNGSI FIREBASE ====================
+        async function loginToFirebase(username) {
+            try {
+                // Login anonymous ke Firebase
+                const userCredential = await auth.signInAnonymously();
+                
+                currentUser = {
+                    uid: userCredential.user.uid,
+                    name: username,
+                    timestamp: Date.now()
+                };
+                
+                // Simpan user ke Firebase
+                await database.ref('users/' + currentUser.uid).set({
+                    name: username,
+                    online: true,
+                    lastSeen: Date.now()
+                });
+                
+                return currentUser;
+            } catch (error) {
+                console.error("Firebase login error:", error);
+                throw error;
+            }
+        }
+        
+        async function setUserOnlineStatus(isOnline) {
+            if (!currentUser || !isUsingFirebase) return;
+            
+            try {
+                await database.ref('users/' + currentUser.uid).update({
+                    online: isOnline,
+                    lastSeen: Date.now()
+                });
+            } catch (error) {
+                console.error("Error updating online status:", error);
+            }
+        }
+        
+        async function sendMessageToFirebase(text) {
+            if (!currentUser || !text.trim()) return;
+            
+            try {
+                const messageData = {
+                    text: text.trim(),
+                    senderId: currentUser.uid,
+                    senderName: currentUser.name,
+                    timestamp: Date.now()
+                };
+                
+                await database.ref('messages').push(messageData);
+                messageInput.value = '';
+                showNotification('Pesan terkirim ke semua device!', 'success');
+            } catch (error) {
+                console.error("Send message error:", error);
+                showNotification('Gagal mengirim pesan', 'error');
+            }
+        }
+        
+        function loadMessagesFromFirebase() {
+            initialInfo.textContent = "🔄 Memuat pesan dari cloud...";
+            
+            // Hentikan listener sebelumnya
+            messageListeners.forEach(unsubscribe => unsubscribe());
+            messageListeners = [];
+            
+            // Load pesan yang sudah ada
+            database.ref('messages').limitToLast(50).once('value')
+                .then(snapshot => {
+                    chatBody.innerHTML = '';
+                    
+                    if (!snapshot.exists()) {
+                        addSystemMessage('💬 Mulai percakapan pertama Anda!');
+                        return;
+                    }
+                    
+                    const messages = [];
+                    snapshot.forEach(child => {
+                        const msg = child.val();
+                        messages.push({ id: child.key, ...msg });
+                    });
+                    
+                    // Urutkan berdasarkan timestamp
+                    messages.sort((a, b) => a.timestamp - b.timestamp);
+                    
+                    // Tampilkan semua pesan
+                    messages.forEach(msg => {
+                        const isCurrentUser = msg.senderId === currentUser?.uid;
+                        addMessageToUI(msg.senderName, msg.text, msg.timestamp, isCurrentUser);
+                    });
+                    
+                    chatBody.scrollTop = chatBody.scrollHeight;
+                })
+                .catch(error => {
+                    console.error("Load messages error:", error);
+                    initialInfo.textContent = "❌ Gagal memuat pesan dari cloud";
+                });
+            
+            // Listen untuk pesan baru
+            const newMessageListener = database.ref('messages').limitToLast(1).on('child_added', snapshot => {
+                const msg = snapshot.val();
+                const messageId = snapshot.key;
+                
+                // Cek apakah pesan sudah ditampilkan
+                if (!document.querySelector(`[data-message-id="${messageId}"]`)) {
+                    const isCurrentUser = msg.senderId === currentUser?.uid;
+                    addMessageToUI(msg.senderName, msg.text, msg.timestamp, isCurrentUser);
+                }
+            });
+            
+            messageListeners.push(() => database.ref('messages').off('child_added', newMessageListener));
+        }
+        
+        function loadOnlineUsersFromFirebase() {
+            userListContent.innerHTML = '<div class="loading">Memuat user...</div>';
+            
+            // Hentikan listener sebelumnya
+            userListeners.forEach(unsubscribe => unsubscribe());
+            userListeners = [];
+            
+            const usersListener = database.ref('users').on('value', snapshot => {
+                userListContent.innerHTML = '';
+                
+                if (!snapshot.exists()) {
+                    const emptyDiv = document.createElement('div');
+                    emptyDiv.className = 'info-text';
+                    emptyDiv.textContent = 'Tidak ada user online';
+                    userListContent.appendChild(emptyDiv);
+                    return;
+                }
+                
+                let userCount = 0;
+                const now = Date.now();
+                const fiveMinutesAgo = now - 5 * 60 * 1000;
+                
+                snapshot.forEach(child => {
+                    const user = child.val();
+                    userCount++;
+                    
+                    const isOnline = user.online && user.lastSeen > fiveMinutesAgo;
+                    const isCurrentUser = child.key === currentUser?.uid;
+                    
+                    const userDiv = document.createElement('div');
+                    userDiv.className = 'user-item';
+                    
+                    userDiv.innerHTML = `
+                        <span>${user.name} ${isCurrentUser ? '(Anda)' : ''}</span>
+                        <span class="user-status ${isOnline ? 'online' : 'offline'}"></span>
+                    `;
+                    
+                    userListContent.appendChild(userDiv);
+                });
+                
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'info-text';
+                infoDiv.style.fontSize = '12px';
+                infoDiv.style.marginTop = '10px';
+                infoDiv.textContent = `${userCount} user online | Real-Time`;
+                userListContent.appendChild(infoDiv);
+            });
+            
+            userListeners.push(() => database.ref('users').off('value', usersListener));
+        }
+        
+        // ==================== EVENT HANDLERS ====================
+        usernameSelect.addEventListener('change', function() {
+            if (this.value === 'other') {
+                customUserContainer.style.display = 'block';
+            } else {
+                customUserContainer.style.display = 'none';
+            }
+        });
+        
+        loginBtn.addEventListener('click', async function() {
+            let selectedUser = usernameSelect.value;
+            
+            if (selectedUser === 'other') {
+                selectedUser = customUsername.value.trim();
+                if (!selectedUser) {
+                    alert('Masukkan nama user baru!');
+                    return;
+                }
+            }
+            
+            if (!selectedUser) {
+                alert('Pilih atau masukkan nama user terlebih dahulu!');
+                return;
+            }
+            
+            const password = passwordInput.value;
+            if (password !== 'linebox123' && password !== '') {
+                alert('Password salah! Coba: linebox123 atau kosongkan');
+                return;
+            }
+            
+            currentUser = selectedUser;
+            
+            if (isUsingFirebase) {
+                try {
+                    // Login ke Firebase
+                    await loginToFirebase(selectedUser);
+                    
+                    // Update UI
+                    loginContainer.style.display = 'none';
+                    chatContainer.style.display = 'flex';
+                    currentUserDisplay.textContent = `Anda: ${selectedUser} (Firebase)`;
+                    
+                    // Load data dari Firebase
+                    loadMessagesFromFirebase();
+                    loadOnlineUsersFromFirebase();
+                    
+                    showNotification(`✅ Login berhasil! Chat real-time aktif`, 'success');
+                    addSystemMessage(`👋 ${selectedUser} bergabung ke chat REAL-TIME!`);
+                    
+                } catch (error) {
+                    console.error("Firebase login failed, falling back to local:", error);
+                    showNotification('⚠️ Menggunakan mode lokal (offline)', 'error');
+                    initializeLocalChat();
+                    loginContainer.style.display = 'none';
+                    chatContainer.style.display = 'flex';
+                    currentUserDisplay.textContent = `Anda: ${selectedUser} (Local)`;
+                    loadLocalMessages();
+                }
+            } else {
+                // Fallback ke localStorage
+                initializeLocalChat();
+                loginContainer.style.display = 'none';
+                chatContainer.style.display = 'flex';
+                currentUserDisplay.textContent = `Anda: ${selectedUser} (Local)`;
+                loadLocalMessages();
+                showNotification(`Login berhasil (mode lokal)`, 'success');
+            }
+            
+            saveUserActivity(currentUser);
+            messageInput.focus();
+        });
+        
+        function loadLocalMessages() {
+            const messages = JSON.parse(localStorage.getItem('lineboxChat')) || [];
+            chatBody.innerHTML = '';
+            
+            const userMessages = messages.filter(m => m.sender !== 'Sistem');
+            if (userMessages.length === 0) {
+                initialInfo.style.display = 'block';
+            } else {
+                initialInfo.style.display = 'none';
+            }
+            
+            messages.forEach(message => {
+                if (message.type === 'system') {
+                    const systemDiv = document.createElement('div');
+                    systemDiv.className = 'system-message';
+                    systemDiv.textContent = message.text;
+                    chatBody.appendChild(systemDiv);
+                } else {
+                    addMessageToUI(message.sender, message.text, message.timestamp, message.sender === currentUser);
+                }
+            });
+            
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+        
+        function saveUserActivity(username) {
+            if (!activeUsers.has(username)) {
+                activeUsers.add(username);
+                updateUserListDisplay();
+            }
+            
+            const userActivities = JSON.parse(localStorage.getItem('lineboxUserActivities')) || {};
+            userActivities[username] = Date.now();
+            localStorage.setItem('lineboxUserActivities', JSON.stringify(userActivities));
+        }
+        
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            
+            if (isUsingFirebase && currentUser && currentUser.uid) {
+                // Kirim ke Firebase
+                sendMessageToFirebase(text);
+            } else {
+                // Kirim ke localStorage
+                const now = Date.now();
+                const newMessage = {
+                    sender: currentUser,
+                    text: text,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    date: new Date().toLocaleDateString(),
+                    timestamp: now,
+                    type: 'normal'
+                };
+                
+                const messages = JSON.parse(localStorage.getItem('lineboxChat')) || [];
+                messages.push(newMessage);
+                localStorage.setItem('lineboxChat', JSON.stringify(messages));
+                
+                addMessageToUI(currentUser, text, now, true);
+                messageInput.value = '';
+                messageInput.focus();
+                
+                showNotification('Pesan terkirim (lokal)', 'info');
+            }
+            
+            saveUserActivity(currentUser);
+        }
+        
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        sendBtn.addEventListener('click', sendMessage);
+        
+        logoutBtn.addEventListener('click', async function() {
+            if (confirm('Yakin ingin keluar dari chat?')) {
+                if (isUsingFirebase && currentUser) {
+                    await setUserOnlineStatus(false);
+                    messageListeners.forEach(unsubscribe => unsubscribe());
+                    userListeners.forEach(unsubscribe => unsubscribe());
+                    await auth.signOut();
+                }
+                
+                activeUsers.delete(currentUser);
+                updateUserListDisplay();
+                
+                chatContainer.style.display = 'none';
+                loginContainer.style.display = 'block';
+                currentUser = null;
+                usernameSelect.value = '';
+                customUsername.value = '';
+                customUserContainer.style.display = 'none';
+                passwordInput.value = 'linebox123';
+                
+                showNotification('Anda telah logout', 'info');
+            }
+        });
+        
+        userListBtn.addEventListener('click', function() {
+            cleanupInactiveUsers();
+            userList.style.display = userList.style.display === 'block' ? 'none' : 'block';
+        });
+        
+        clearChatBtn.addEventListener('click', async function() {
+            if (confirm('Hapus semua pesan? Chat akan kembali ke kondisi awal.')) {
+                if (isUsingFirebase) {
+                    if (confirm('Ini akan menghapus semua pesan di semua device! Lanjutkan?')) {
+                        try {
+                            await database.ref('messages').remove();
+                            showNotification('✅ Semua chat berhasil dihapus dari semua device!', 'success');
+                        } catch (error) {
+                            showNotification('❌ Gagal menghapus chat', 'error');
+                        }
+                    }
+                } else {
+                    localStorage.removeItem('lineboxChat');
+                    localStorage.removeItem('lineboxUserActivities');
+                    activeUsers.clear();
+                    if (currentUser) activeUsers.add(currentUser);
+                    initializeLocalChat();
+                    loadLocalMessages();
+                    showNotification('Chat berhasil dihapus (lokal)', 'success');
+                }
+            }
+        });
+        
+        emojiBtn.addEventListener('click', function() {
+            const emojiPicker = document.createElement('div');
+            emojiPicker.style.cssText = `
+                position: absolute;
+                bottom: 80px;
+                right: 100px;
+                background: white;
+                border-radius: 10px;
+                box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+                padding: 10px;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 5px;
+                z-index: 100;
+            `;
+            
+            emojis.forEach(emoji => {
+                const emojiSpan = document.createElement('span');
+                emojiSpan.textContent = emoji;
+                emojiSpan.style.cssText = `
+                    font-size: 20px;
+                    cursor: pointer;
+                    padding: 5px;
+                    border-radius: 5px;
+                    text-align: center;
+                `;
+                emojiSpan.addEventListener('mouseover', () => {
+                    emojiSpan.style.background = '#f0f0f0';
+                });
+                emojiSpan.addEventListener('mouseout', () => {
+                    emojiSpan.style.background = 'transparent';
+                });
+                emojiSpan.addEventListener('click', () => {
+                    messageInput.value += emoji;
+                    messageInput.focus();
+                    document.body.removeChild(emojiPicker);
+                });
+                emojiPicker.appendChild(emojiSpan);
+            });
+            
+            const existingPicker = document.querySelector('.emoji-picker');
+            if (existingPicker) document.body.removeChild(existingPicker);
+            
+            emojiPicker.classList.add('emoji-picker');
+            document.body.appendChild(emojiPicker);
+            
+            setTimeout(() => {
+                document.addEventListener('click', function removePicker(e) {
+                    if (!emojiPicker.contains(e.target) && e.target !== emojiBtn) {
+                        document.body.removeChild(emojiPicker);
+                        document.removeEventListener('click', removePicker);
+                    }
+                });
+            }, 10);
+        });
+        
+        // ==================== INISIALISASI ====================
+        initializeLocalChat();
+        
+        // Cek koneksi Firebase
+        if (isUsingFirebase) {
+            database.ref('.info/connected').on('value', (snap) => {
+                if (snap.val() === true) {
+                    firebaseStatus.textContent = "✅ Firebase Connected";
+                    firebaseStatus.style.background = "#4CAF50";
+                } else {
+                    firebaseStatus.textContent = "⚠️ Firebase Disconnected";
+                    firebaseStatus.style.background = "#FF9800";
+                }
+            });
+            
+            // Auto login jika sudah login sebelumnya
+            auth.onAuthStateChanged((user) => {
+                if (user) {
+                    database.ref('users/' + user.uid).once('value')
+                        .then(snapshot => {
+                            const userData = snapshot.val();
+                            if (userData) {
+                                currentUser = {
+                                    uid: user.uid,
+                                    name: userData.name
+                                };
+                                
+                                loginContainer.style.display = 'none';
+                                chatContainer.style.display = 'flex';
+                                currentUserDisplay.textContent = `Anda: ${userData.name} (Firebase)`;
+                                
+                                loadMessagesFromFirebase();
+                                loadOnlineUsersFromFirebase();
+                                setUserOnlineStatus(true);
+                            }
+                        });
+                }
+            });
+        }
+        
+        console.log("✅ LINE-BOX Chat siap digunakan!");
+        
+    </script>
+</body>
+</html>
